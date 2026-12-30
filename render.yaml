@@ -32,8 +32,15 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      # Auto-wired to the backend service's public URL (RENDER_EXTERNAL_URL).
+      # If you created the services manually instead of via this Blueprint,
+      # set BACKEND_URL = https://<backend-service>.onrender.com in the
+      # frontend service's Environment tab and redeploy.
       - key: BACKEND_URL
-        sync: false # set to https://<backend>.onrender.com in the Dashboard
+        fromService:
+          type: web
+          name: portfolio-backend
+          envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
     name: portfolio-backend
