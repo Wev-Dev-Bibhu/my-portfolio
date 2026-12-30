@@ -1,21 +1,32 @@
 #!/bin/sh
 # Render the nginx template at container start, then exec nginx.
 #
+# Deployment modes
+# ────────────────
+# 1. All-in-one (default, used on Render): BACKEND_URL is unset → this script
+#    starts the bundled FastAPI backend (uvicorn on 127.0.0.1:8000) inside the
+#    same container and nginx proxies /api/ to it. Single Render web service.
+# 2. Split (docker-compose): BACKEND_URL is set (default in compose:
+#    http://backend:8000) → no local backend is started, nginx proxies /api/ to
+#    that external backend service.
+#
 # Env:
-#   BACKEND_URL  full base URL of the FastAPI backend.
-#                Default: http://backend:8000 (docker-compose service name).
-#                Example (Render): https://my-portfolio-backend.onrender.com
+#   BACKEND_URL  optional external backend base URL (http/https).
+#                On Render, leave it unset to use the bundled backend.
+#                If it points at this frontend's own URL, it is ignored with a
+#                warning and the bundled backend is used instead.
 #   PORT         listen port for nginx (Render injects PORT; default 8080).
 #
 # Why this exists: nginx resolves `proxy_pass http://host:port` at startup and
 # refuses to boot if the host is missing. We instead render a variable upstream
 # + a `resolver` taken from /etc/resolv.conf, so nginx starts standalone and
-# resolves the backend at request time (works with Docker embedded DNS
-# 127.0.0.11, Render DNS, and any other container/host resolver).
+# resolves the backend at request time.
 set -eu
 
 TEMPLATE="${NGINX_TEMPLATE:-/etc/nginx/templates/default.conf.template}"
 OUTPUT="${NGINX_CONFIG_OUT:-/etc/nginx/conf.d/default.conf}"
+BACKEND_DIR="${BACKEND_DIR:-/app/backend}"
+LOCAL_BACKEND=0
 
 # --- Listen port -----------------------------------------------------------
 NGINX_PORT="${PORT:-8080}"
@@ -26,8 +37,24 @@ case "$NGINX_PORT" in
     ;;
 esac
 
+# --- Detect self-pointing BACKEND_URL (would cause a 508 proxy loop) --------
+if [ -n "${BACKEND_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+  _self_host="$(printf '%s' "$RENDER_EXTERNAL_URL" | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:.*$##')"
+  _backend_host_only="$(printf '%s' "$BACKEND_URL" | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:.*$##')"
+  if [ "$_self_host" = "$_backend_host_only" ]; then
+    echo "[nginx-entrypoint] WARNING: BACKEND_URL points at this frontend service itself; ignoring it and using the bundled backend." >&2
+    unset BACKEND_URL
+  fi
+fi
+
+# --- Bundled backend mode (single-container deploy, e.g. Render) ------------
+if [ -z "${BACKEND_URL:-}" ]; then
+  LOCAL_BACKEND=1
+  BACKEND_INTERNAL_PORT="${BACKEND_INTERNAL_PORT:-8000}"
+  BACKEND_URL="http://127.0.0.1:${BACKEND_INTERNAL_PORT}"
+fi
+
 # --- Parse BACKEND_URL -----------------------------------------------------
-BACKEND_URL="${BACKEND_URL:-http://backend:8000}"
 case "$BACKEND_URL" in
   https://*) BACKEND_URL_SCHEME=https; _rest="${BACKEND_URL#https://}" ;;
   http://*)  BACKEND_URL_SCHEME=http;  _rest="${BACKEND_URL#http://}" ;;
@@ -62,10 +89,11 @@ case "$BACKEND_PORT" in
 esac
 
 if [ -z "$BACKEND_HOST" ]; then
-  echo "[nginx-entrypoint] BACKEND_URL='$BACKEND_URL' has no host, falling back to backend:8000" >&2
+  echo "[nginx-entrypoint] BACKEND_URL='$BACKEND_URL' has no host, falling back to bundled backend" >&2
+  LOCAL_BACKEND=1
   BACKEND_URL_SCHEME=http
-  BACKEND_HOST=backend
-  BACKEND_PORT=8000
+  BACKEND_HOST=127.0.0.1
+  BACKEND_PORT="${BACKEND_INTERNAL_PORT:-8000}"
 fi
 
 # --- Resolver from /etc/resolv.conf ---------------------------------------
@@ -78,7 +106,7 @@ case "$NGINX_RESOLVER" in
   *[!0-9a-fA-F:.]*|'') NGINX_RESOLVER="127.0.0.11" ;;
 esac
 
-echo "[nginx-entrypoint] port=${NGINX_PORT} backend=${BACKEND_URL_SCHEME}://${BACKEND_HOST}:${BACKEND_PORT} resolver=${NGINX_RESOLVER}"
+echo "[nginx-entrypoint] port=${NGINX_PORT} backend=${BACKEND_URL_SCHEME}://${BACKEND_HOST}:${BACKEND_PORT} resolver=${NGINX_RESOLVER} local_backend=${LOCAL_BACKEND}"
 
 export NGINX_PORT BACKEND_URL_SCHEME BACKEND_HOST BACKEND_PORT NGINX_RESOLVER
 
@@ -98,5 +126,27 @@ fi
 
 # Fail fast on a malformed rendered config (before daemonising).
 nginx -t
+
+if [ "$LOCAL_BACKEND" = "1" ]; then
+  # Start the bundled FastAPI backend, then nginx in the foreground.
+  mkdir -p "${UPLOAD_DIR:-/app/data/uploads}" 2>/dev/null || true
+  ENVIRONMENT="${ENVIRONMENT:-production}" \
+  DATABASE_URL="${DATABASE_URL:-sqlite:////app/data/portfolio.db}" \
+  UPLOAD_DIR="${UPLOAD_DIR:-/app/data/uploads}"
+  export ENVIRONMENT DATABASE_URL UPLOAD_DIR
+  echo "[nginx-entrypoint] starting bundled backend on 127.0.0.1:${BACKEND_INTERNAL_PORT:-8000}"
+  ( cd "$BACKEND_DIR" && exec uvicorn app.main:app --host 127.0.0.1 --port "${BACKEND_INTERNAL_PORT:-8000}" ) &
+  BACKEND_PID=$!
+
+  nginx -g 'daemon off;' &
+  NGINX_PID=$!
+
+  trap 'kill -TERM "$BACKEND_PID" "$NGINX_PID" 2>/dev/null || true; wait || true; exit 0' TERM INT
+
+  # If nginx exits, stop the backend and exit with nginx's status.
+  wait "$NGINX_PID" || STATUS=$?
+  kill -TERM "$BACKEND_PID" 2>/dev/null || true
+  exit "${STATUS:-0}"
+fi
 
 exec nginx -g 'daemon off;'

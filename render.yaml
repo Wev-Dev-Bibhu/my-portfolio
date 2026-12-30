@@ -1,28 +1,18 @@
 # Render Blueprint — https://render.com/docs/blueprint-spec
 #
-# Two services:
-#   1. portfolio-frontend  — root Dockerfile (Vite build -> nginx on $PORT)
-#   2. portfolio-backend   — FastAPI (uvicorn on $PORT) with a persistent disk
-#                            for the SQLite database at /app/data
+# Single web service: the root Dockerfile bundles the React frontend (served by
+# nginx) AND the FastAPI backend (uvicorn on 127.0.0.1:8000 inside the same
+# container). nginx proxies /api/ to the bundled backend — no second service
+# and no BACKEND_URL needed.
 #
-# Deploy: push this repo to GitHub, then Render Dashboard -> New -> Blueprint
-# and point it at the repo.
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo. Or create a
+# Web Service manually with Runtime = Docker, Dockerfile Path = ./Dockerfile.
 #
-# After the first deploy, the frontend must know the backend's public URL:
-#   - Open portfolio-frontend -> Environment -> set
-#       BACKEND_URL = https://portfolio-backend-XXXX.onrender.com
-#     (no trailing slash; the /api prefix is passed through unchanged).
-#   - Render injects PORT automatically; nginx listens on it.
-#   - On the backend service, set real secrets for ADMIN_USERNAME,
-#     ADMIN_PASSWORD and ADMIN_SECRET_KEY in the Dashboard (marked sync:false
-#     below so Render prompts for them instead of storing them in git).
-#     CORS_ORIGINS is only needed for direct cross-origin calls — the frontend
-#     proxies /api/ same-origin, so it can stay at localhost defaults unless
-#     the frontend calls the backend URL directly.
-
+# Set real secrets for ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_SECRET_KEY in
+# the Dashboard (sync:false below makes Render prompt for them).
 services:
   - type: web
-    name: portfolio-frontend
+    name: portfolio
     runtime: docker
     plan: free
     region: singapore
@@ -32,39 +22,12 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      # Auto-wired to the backend service's public URL (RENDER_EXTERNAL_URL).
-      # If you created the services manually instead of via this Blueprint,
-      # set BACKEND_URL = https://<backend-service>.onrender.com in the
-      # frontend service's Environment tab and redeploy.
-      - key: BACKEND_URL
-        fromService:
-          type: web
-          name: portfolio-backend
-          envVarKey: RENDER_EXTERNAL_URL
-
-  - type: web
-    name: portfolio-backend
-    runtime: python
-    # Persistent disks are not available on Render's free plan; keep `starter`
-    # for the disk below, or switch to `free` and delete the `disk:` block
-    # (the SQLite file then lives on ephemeral storage and resets on deploy).
-    plan: starter
-    region: singapore
-    branch: main
-    rootDir: backend
-    buildCommand: pip install --no-cache-dir -r requirements.txt
-    # Render injects $PORT; uvicorn must bind to it (the backend Dockerfile
-    # hardcodes 8000, so the blueprint runs Python directly instead).
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.9
       - key: ENVIRONMENT
         value: production
       - key: DATABASE_URL
         value: sqlite:////app/data/portfolio.db
+      - key: UPLOAD_DIR
+        value: /app/data/uploads
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_PASSWORD
@@ -83,7 +46,10 @@ services:
         sync: false
       - key: SMTP_FROM_EMAIL
         sync: false
-    disk:
-      name: portfolio-data
-      mountPath: /app/data
-      sizeGB: 1
+    # Optional persistent disk for the SQLite DB + uploaded profile photo.
+    # Not available on Render's free plan: keep `starter` to use the disk, or
+    # remove the disk block on `free` (data then resets on every deploy).
+    # disk:
+    #   name: portfolio-data
+    #   mountPath: /app/data
+    #   sizeGB: 1

@@ -23,4 +23,10 @@ Dockerfile*
 *.md
 smtp
 mail.php
-backend
+# --- Backend (bundled into the image, but no local state / tests) ---
+backend/data
+backend/.venv
+backend/.pytest_cache
+backend/**/__pycache__
+backend/tests
+backend/.env

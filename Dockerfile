@@ -12,34 +12,50 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# ── Stage 2: Serve the static bundle with nginx ─────────────────────────────
-FROM nginx:1.27-alpine
+# ── Stage 2: All-in-one runtime — nginx + bundled FastAPI backend ───────────
+# One container serves the React SPA on $PORT and proxies /api/ to the FastAPI
+# backend running on 127.0.0.1:8000 inside the same container.
+#
+#   • Render (single web service): deploy this Dockerfile, set ADMIN_USERNAME /
+#     ADMIN_PASSWORD / ADMIN_SECRET_KEY (and optionally a disk at /app/data).
+#     No BACKEND_URL needed.
+#   • docker-compose: sets BACKEND_URL=http://backend:8000, so the separate
+#     `backend` service is used and the bundled backend is not started.
+FROM python:3.11-slim
 
-# Backend to proxy /api/ to. Override at runtime on Render / other hosts.
-# Docker Compose's default (http://backend:8000) works unchanged.
-ENV BACKEND_URL=http://backend:8000
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PORT=8080 \
+    ENVIRONMENT=production \
+    DATABASE_URL=sqlite:////app/data/portfolio.db \
+    UPLOAD_DIR=/app/data/uploads
 
-# Remove default nginx static assets
-RUN rm -rf /usr/share/nginx/html/*
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nginx gettext-base \
+    && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default /etc/nginx/conf.d/default.conf \
+    && rm -rf /usr/share/nginx/html/* \
+    && mkdir -p /app/data/uploads
 
-# Copy built assets from the build stage
+# Copy built frontend assets
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Copy the SPA nginx config template (gzip, security headers, SPA fallback,
-# /health, /api/ proxy) and the entrypoint that renders it at container start.
-# The proxy upstream is a runtime variable + resolver, so nginx boots even when
-# the backend host does not exist (standalone deploy on Render).
+# nginx template (gzip, security headers, SPA fallback, /health, /api/ proxy)
+# and the entrypoint that renders it + starts the bundled backend.
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY scripts/nginx-entrypoint.sh /usr/local/bin/nginx-entrypoint.sh
+RUN chmod 755 /usr/local/bin/nginx-entrypoint.sh
 
-# Fix permissions for the non-root nginx user (UID 101)
-RUN chmod 755 /usr/local/bin/nginx-entrypoint.sh \
-    && chown -R nginx:nginx /usr/share/nginx/html \
-    && chmod -R 755 /usr/share/nginx/html
+# Install backend dependencies, then copy only the app package (no tests, no
+# local database / uploads).
+COPY backend/requirements.txt /app/backend/requirements.txt
+RUN pip install --no-cache-dir -r /app/backend/requirements.txt
+
+COPY backend/app /app/backend/app
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget -qO- "http://127.0.0.1:${PORT:-8080}/health" || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('PORT','8080'), timeout=3)" || exit 1
 
 ENTRYPOINT ["/usr/local/bin/nginx-entrypoint.sh"]
