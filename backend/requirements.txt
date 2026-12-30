@@ -4,6 +4,7 @@ pydantic==2.7.2
 pydantic-settings==2.5.2
 email-validator==2.1.0
 sqlalchemy==2.0.46
+python-multipart==0.0.9
 
 # tests
 pytest==7.4.4

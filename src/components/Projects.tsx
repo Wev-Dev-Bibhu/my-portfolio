@@ -1,12 +1,13 @@
 import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/SectionHeading";
-import { PROJECTS } from "@/data/portfolio";
+import { useProjects } from "@/hooks/useProjects";
 import { useReveal } from "@/hooks/useReveal";
 import { cn } from "@/lib/utils";
 
 export function Projects() {
   const { ref, visible } = useReveal(0.08);
+  const { projects } = useProjects();
 
   return (
     <section id="works" className="relative py-24 sm:py-32">
@@ -16,7 +17,7 @@ export function Projects() {
       />
       <div ref={ref} className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6 pf-reveal", visible && "pf-reveal-visible")}>
         <SectionHeading
-          eyebrow="Recent works"
+          eyebrow="Projects"
           title={
             <>
               I love making websites,{" "}
@@ -26,28 +27,36 @@ export function Projects() {
         />
 
         <div className="mt-14 grid gap-6 sm:grid-cols-2">
-          {PROJECTS.map((project) => (
+          {projects.map((project) => (
             <a
-              key={project.href}
+              key={project.id}
               href={project.href}
               target="_blank"
               rel="noopener noreferrer"
               className="pf-glass pf-card-hover group overflow-hidden rounded-3xl"
             >
-              <div className="relative aspect-[16/10] overflow-hidden">
-                <img
-                  src={project.image}
-                  alt={`${project.title} website preview`}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                />
+              <div className="relative aspect-[16/10] overflow-hidden bg-white/[0.03]">
+                {project.image ? (
+                  <img
+                    src={project.image}
+                    alt={`${project.title} website preview`}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center font-outfit text-2xl font-bold text-zinc-600">
+                    {project.title.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a1f]/80 via-transparent to-transparent" />
-                <Badge
-                  variant="brand"
-                  className="pf-glass absolute left-4 top-4 border-white/10 bg-black/40 text-white backdrop-blur-md"
-                >
-                  {project.tag}
-                </Badge>
+                {project.tag ? (
+                  <Badge
+                    variant="brand"
+                    className="pf-glass absolute left-4 top-4 border-white/10 bg-black/40 text-white backdrop-blur-md"
+                  >
+                    {project.tag}
+                  </Badge>
+                ) : null}
               </div>
 
               <div className="flex items-start justify-between gap-4 p-5 sm:p-6">

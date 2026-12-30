@@ -1,6 +1,7 @@
 import { BadgeCheck, Code2, GraduationCap } from "lucide-react";
 import { SectionHeading } from "@/components/SectionHeading";
 import { PROFILE } from "@/data/portfolio";
+import { useProfile } from "@/hooks/useProfile";
 import { useReveal } from "@/hooks/useReveal";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ const HIGHLIGHTS = [
 
 export function About() {
   const { ref, visible } = useReveal();
+  const { profile } = useProfile();
 
   return (
     <section id="about" className="relative py-24 sm:py-32">
@@ -72,7 +74,7 @@ export function About() {
             />
             <div className="pf-glass overflow-hidden rounded-[1.75rem] p-2">
               <img
-                src="/images/bibhu.webp"
+                src={profile.photo || "/images/bibhu.webp"}
                 alt="Bibhuti Ranjan Das"
                 loading="lazy"
                 className="aspect-[4/5] w-full rounded-[1.4rem] object-cover"

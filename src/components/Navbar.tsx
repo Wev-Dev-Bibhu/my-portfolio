@@ -1,20 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PROFILE, SEARCH_INDEX } from "@/data/portfolio";
-import { useTheme } from "@/hooks/useTheme";
+import { useProfile } from "@/hooks/useProfile";
+import { useProjects } from "@/hooks/useProjects";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const LINKS = [
   { label: "About", href: "#about" },
-  { label: "Works", href: "#works" },
+  { label: "Work", href: "#work" },
+  { label: "Projects", href: "#works" },
   { label: "Skills", href: "#skills" },
   { label: "Contact", href: "#contact" },
 ];
 
+const PORTFOLIO_ENTRY = {
+  title: "My Portfolio",
+  description: "A little description about me",
+  href: "https://developerbibhu.000webhostapp.com/",
+};
+
 export function Navbar() {
-  const { theme, toggleTheme } = useTheme();
+  const { profile } = useProfile();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -49,14 +57,24 @@ export function Navbar() {
     };
   }, []);
 
+  const { projects } = useProjects();
+
+  const searchIndex = useMemo(
+    () => [
+      PORTFOLIO_ENTRY,
+      ...projects.map((p) => ({ title: p.title, description: p.description, href: p.href })),
+    ],
+    [projects],
+  );
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return SEARCH_INDEX;
-    return SEARCH_INDEX.filter(
+    if (!q) return searchIndex;
+    return searchIndex.filter(
       (item) =>
         item.title.toLowerCase().includes(q) || item.description.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, searchIndex]);
 
   return (
     <header
@@ -145,18 +163,10 @@ export function Navbar() {
             ) : null}
           </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            className="h-9 w-9 rounded-full text-zinc-300 hover:bg-white/5 hover:text-white"
-          >
-            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
+          <ThemeToggle />
 
           <a
-            href={PROFILE.whatsapp}
+            href={profile.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
             className="pf-btn-primary hidden !px-5 !py-2 text-sm md:inline-flex"
@@ -225,7 +235,7 @@ export function Navbar() {
               </a>
             ))}
             <a
-              href={PROFILE.whatsapp}
+              href={profile.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMobileOpen(false)}

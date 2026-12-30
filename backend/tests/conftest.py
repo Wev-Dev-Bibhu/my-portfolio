@@ -8,6 +8,7 @@ from pathlib import Path
 _tmp_dir = tempfile.mkdtemp(prefix="portfolio-backend-tests-")
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp_dir) / 'test.db'}"
 os.environ["ENVIRONMENT"] = "test"
+os.environ["UPLOAD_DIR"] = str(Path(_tmp_dir) / "uploads")
 # Keep tests deterministic: never attempt outbound email.
 os.environ["SMTP_HOST"] = ""
 os.environ["SMTP_USERNAME"] = ""

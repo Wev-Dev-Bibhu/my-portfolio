@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionHeading } from "@/components/SectionHeading";
 import { toast } from "@/components/ui/sonner";
-import { PROFILE } from "@/data/portfolio";
+import { useProfile } from "@/hooks/useProfile";
 import { useReveal } from "@/hooks/useReveal";
 import { cn } from "@/lib/utils";
 
@@ -24,17 +24,18 @@ function validate(values: { name: string; email: string; message: string }): Err
   return errors;
 }
 
-const CONTACT_CARDS = [
-  { icon: Mail, label: "Email", value: PROFILE.email, href: `mailto:${PROFILE.email}` },
-  { icon: Phone, label: "Phone", value: PROFILE.phone, href: "tel:+918118010606" },
-  { icon: MessageCircle, label: "WhatsApp", value: "Chat with me", href: PROFILE.whatsappPlain },
-];
-
 export function Contact() {
   const { ref, visible } = useReveal(0.1);
+  const { profile } = useProfile();
   const [values, setValues] = useState({ name: "", email: "", message: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const contactCards = [
+    { icon: Mail, label: "Email", value: profile.email, href: `mailto:${profile.email}` },
+    { icon: Phone, label: "Phone", value: profile.phone, href: `tel:${profile.phone.replace(/[^\d+]/g, "")}` },
+    { icon: MessageCircle, label: "WhatsApp", value: "Chat with me", href: profile.whatsappPlain },
+  ];
 
   const update = (field: keyof typeof values) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const next = { ...values, [field]: event.target.value };
@@ -61,7 +62,7 @@ export function Contact() {
       if (endpoint === "mailto") {
         const subject = encodeURIComponent(`Portfolio enquiry from ${values.name.trim()}`);
         const body = encodeURIComponent(`${values.message.trim()}\n\n— ${values.name.trim()} (${values.email.trim()})`);
-        window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
+        window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
         toast.success("Opening your email app…", {
           description: "Your message is ready to send from your mail client.",
         });
@@ -88,8 +89,8 @@ export function Contact() {
       toast.error("Could not send the message.", {
         description:
           error instanceof Error && error.message
-            ? `${error.message} Or email me directly at ${PROFILE.email}.`
-            : `Please try again or email me directly at ${PROFILE.email}.`,
+            ? `${error.message} Or email me directly at ${profile.email}.`
+            : `Please try again or email me directly at ${profile.email}.`,
       });
     } finally {
       setSubmitting(false);
@@ -111,7 +112,7 @@ export function Contact() {
 
         <div className="mt-14 grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
           <div className="flex flex-col gap-4">
-            {CONTACT_CARDS.map((card) => (
+            {contactCards.map((card) => (
               <a
                 key={card.label}
                 href={card.href}

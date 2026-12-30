@@ -28,6 +28,21 @@ class Settings(BaseSettings):
     # `postgresql+psycopg://user:pass@host:5432/db` if you ever move to Postgres.
     DATABASE_URL: str = f"sqlite:///{_DEFAULT_DB_PATH}"
 
+    # Directory for uploaded media (profile photo). Lives next to the SQLite
+    # file inside /app/data so the same Docker volume persists both.
+    UPLOAD_DIR: str = str(Path(__file__).resolve().parents[1] / "data" / "uploads")
+    MAX_UPLOAD_BYTES: int = 2 * 1024 * 1024  # 2 MB
+
+    # --- Admin area (/admin-login → /admin) --------------------------------
+    # Credentials come from the environment (backend/.env locally, deployment
+    # secrets in production). The defaults are for local development only —
+    # change them before deploying anywhere public.
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_PASSWORD: str = "admin123"
+    # HMAC key used to sign admin session tokens. Override in production.
+    ADMIN_SECRET_KEY: str = "dev-admin-secret-change-me"
+    ADMIN_TOKEN_EXPIRE_MINUTES: int = 720
+
     # --- Contact form -------------------------------------------------------
     CONTACT_TO_EMAIL: str = "iambibhutidas@gmail.com"
 

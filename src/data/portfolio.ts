@@ -8,6 +8,7 @@ export const PROFILE = {
     "https://wa.me/+918118010606/?text=Hii..%20%20I'm%20interested%20to%20hire%20you",
   whatsappPlain: "https://wa.me/+918118010606",
   resume: "/RESUME.pdf",
+  photo: "/images/bibhu.webp",
   about:
     "Hey folks ! This is Bibhuti Rajan Das, a keen learner and an organised developer in Full Stack Web Developer, with ever growing knowledge and experience.",
   aboutSecondary:
@@ -77,32 +78,4 @@ export const PROJECTS: Project[] = [
     image: "/images/dhobighat.webp",
     tag: "Laundry Service",
   },
-];
-
-/** Legacy search-box entries from the original site — kept so the nav search still finds everything. */
-export const SEARCH_INDEX: { title: string; description: string; href: string }[] = [
-  {
-    title: "My Portfolio",
-    description: "A little description about me",
-    href: "https://developerbibhu.000webhostapp.com/",
-  },
-  ...PROJECTS.map((p) => ({ title: p.title, description: p.description, href: p.href })),
-];
-
-export type Skill = {
-  name: string;
-  level: number;
-};
-
-export const SKILLS: Skill[] = [
-  { name: "Python", level: 50 },
-  { name: "C", level: 50 },
-  { name: "Java", level: 50 },
-  { name: "HTML, CSS, Javascript", level: 78 },
-  { name: "Wordpress", level: 50 },
-  { name: "Bootstrap", level: 65 },
-  { name: "PHP", level: 60 },
-  { name: "MySQL", level: 65 },
-  { name: "React JS", level: 70 },
-  { name: "Laravel", level: 30 },
 ];

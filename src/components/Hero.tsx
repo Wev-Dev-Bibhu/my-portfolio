@@ -1,7 +1,9 @@
 import { ArrowRight, Download, Sparkles } from "lucide-react";
-import { PROFILE } from "@/data/portfolio";
+import { useProfile } from "@/hooks/useProfile";
 
 export function Hero() {
+  const { profile } = useProfile();
+
   return (
     <section id="top" className="pf-hero-glow pf-noise relative isolate overflow-hidden">
       {/* Background photo from the original site, faded into the navy hero */}
@@ -45,7 +47,7 @@ export function Hero() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
-              href={PROFILE.whatsapp}
+              href={profile.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
               className="pf-btn-primary"
@@ -53,7 +55,7 @@ export function Hero() {
               Hire Me
               <ArrowRight className="h-4 w-4" />
             </a>
-            <a href={PROFILE.resume} target="_blank" rel="noopener noreferrer" className="pf-btn-ghost">
+            <a href={profile.resume} target="_blank" rel="noopener noreferrer" className="pf-btn-ghost">
               <Download className="h-4 w-4" />
               Resume
             </a>
