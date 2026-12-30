@@ -1,8 +1,8 @@
 """
 Portfolio Backend — FastAPI application.
 
-Mirrors the structure of the ai-skill-forge backend (app/main.py, config,
-routers, services, tests) trimmed down to what a portfolio site needs:
+FastAPI backend for the portfolio: content + admin API backed by MongoDB
+(Atlas in production) with images hosted on Cloudinary.
 
   GET  /health, /api/health   health probe
   GET  /api/profile           profile + socials + projects + skills
@@ -10,7 +10,7 @@ routers, services, tests) trimmed down to what a portfolio site needs:
   GET  /api/work              internships & employment
   GET  /api/core-skills       core skills
   GET  /api/skills            skill levels
-  POST /api/contact           validated + rate-limited contact form (SQLite)
+  POST /api/contact           validated + rate-limited contact form (MongoDB)
 
   POST /api/admin/login       admin login (env-configured credentials) → bearer token
   GET/POST/PUT/DELETE

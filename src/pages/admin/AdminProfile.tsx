@@ -251,7 +251,7 @@ export default function AdminProfile() {
                 id="profile-photo-url"
                 value={photo}
                 onChange={(e) => setPhoto(e.target.value)}
-                placeholder="/images/bibhu.webp or https://…"
+                placeholder="/images/profile.jpg or https://…"
                 className="h-10 rounded-xl border-white/10 bg-white/[0.03] font-manrope text-white placeholder:text-zinc-500"
               />
             </div>

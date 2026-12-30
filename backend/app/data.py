@@ -15,7 +15,7 @@ PROFILE_FIELDS = {
     "phone": "+91 81180 10606",
     "whatsapp": "https://wa.me/+918118010606/?text=Hii..%20%20I'm%20interested%20to%20hire%20you",
     "resume": "/RESUME.pdf",
-    "photo": "/images/bibhu.webp",
+    "photo": "/images/profile.jpg",
     "about": (
         "Hey folks ! This is Bibhuti Rajan Das, a keen learner and an organised developer in "
         "Full Stack Web Developer, with ever growing knowledge and experience."
@@ -27,16 +27,10 @@ PROFILE_FIELDS = {
 }
 
 SOCIALS = [
-    SocialOut(label="Facebook", href="https://www.facebook.com/rocky.sid.547", icon="facebook"),
     SocialOut(
         label="LinkedIn",
         href="https://www.linkedin.com/in/bibhuti-ranjan-das-3ba258201",
         icon="linkedin",
-    ),
-    SocialOut(
-        label="Instagram",
-        href="https://instagram.com/whitedevil_2050?utm_medium=copy_link",
-        icon="instagram",
     ),
     SocialOut(label="Github", href="https://github.com/Wev-Dev-Bibhu", icon="github"),
     SocialOut(label="WhatsApp", href="https://wa.me/+918118010606", icon="whatsapp"),

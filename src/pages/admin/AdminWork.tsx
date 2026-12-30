@@ -49,7 +49,7 @@ export default function AdminWork() {
   const [items, setItems] = useState<ApiWork[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<WorkInput>(EMPTY_FORM);
   const [current, setCurrent] = useState(false);
   const [formError, setFormError] = useState("");
@@ -509,7 +509,7 @@ export default function AdminWork() {
 }
 
 function byOrder(a: ApiWork, b: ApiWork): number {
-  return a.sort_order - b.sort_order || a.id - b.id;
+  return a.sort_order - b.sort_order || String(a.id).localeCompare(String(b.id));
 }
 
 function toInput(item: ApiWork): WorkInput {

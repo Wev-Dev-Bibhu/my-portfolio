@@ -8,7 +8,7 @@ export const PROFILE = {
     "https://wa.me/+918118010606/?text=Hii..%20%20I'm%20interested%20to%20hire%20you",
   whatsappPlain: "https://wa.me/+918118010606",
   resume: "/RESUME.pdf",
-  photo: "/images/bibhu.webp",
+  photo: "/images/profile.jpg",
   about:
     "Hey folks ! This is Bibhuti Rajan Das, a keen learner and an organised developer in Full Stack Web Developer, with ever growing knowledge and experience.",
   aboutSecondary:
@@ -18,24 +18,17 @@ export const PROFILE = {
 export type Social = {
   label: string;
   href: string;
-  icon: "facebook" | "linkedin" | "instagram" | "github" | "whatsapp";
+  icon: "linkedin" | "github" | "whatsapp";
   /** brand hover colour */
   color: string;
 };
 
 export const SOCIALS: Social[] = [
-  { label: "Facebook", href: "https://www.facebook.com/rocky.sid.547", icon: "facebook", color: "#3B5999" },
   {
     label: "LinkedIn",
     href: "https://www.linkedin.com/in/bibhuti-ranjan-das-3ba258201",
     icon: "linkedin",
     color: "#318ffa",
-  },
-  {
-    label: "Instagram",
-    href: "https://instagram.com/whitedevil_2050?utm_medium=copy_link",
-    icon: "instagram",
-    color: "#e1306c",
   },
   { label: "Github", href: "https://github.com/Wev-Dev-Bibhu", icon: "github", color: "#333" },
   { label: "WhatsApp", href: PROFILE.whatsappPlain, icon: "whatsapp", color: "#25d366" },

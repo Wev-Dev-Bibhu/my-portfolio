@@ -12,7 +12,7 @@ import { fetchProjects, type ApiProject } from "@/lib/api";
  */
 
 export type ProjectItem = {
-  id: number;
+  id: string;
   title: string;
   description: string;
   href: string;
@@ -21,7 +21,7 @@ export type ProjectItem = {
   sort_order?: number;
 };
 
-const FALLBACK: ProjectItem[] = PROJECTS.map((p, index) => ({ ...p, id: -(index + 1) }));
+const FALLBACK: ProjectItem[] = PROJECTS.map((p, index) => ({ ...p, id: `local-${index + 1}` }));
 
 type State = {
   projects: ProjectItem[];

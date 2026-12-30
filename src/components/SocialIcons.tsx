@@ -1,10 +1,8 @@
-import { Facebook, Github, Instagram, Linkedin, MessageCircle, type LucideProps } from "lucide-react";
+import { Github, Linkedin, MessageCircle, type LucideProps } from "lucide-react";
 import type { Social } from "@/data/portfolio";
 
 const ICONS = {
-  facebook: Facebook,
   linkedin: Linkedin,
-  instagram: Instagram,
   github: Github,
   whatsapp: MessageCircle,
 } as const;

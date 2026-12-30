@@ -24,10 +24,15 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
-      - key: DATABASE_URL
-        value: sqlite:////app/data/portfolio.db
-      - key: UPLOAD_DIR
-        value: /app/data/uploads
+      # MongoDB Atlas connection string, e.g.
+      # mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: portfolio
+      # Cloudinary: either CLOUDINARY_URL or CLOUD_NAME + API_KEY + API_SECRET.
+      - key: CLOUDINARY_URL
+        sync: false
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_PASSWORD
@@ -46,10 +51,5 @@ services:
         sync: false
       - key: SMTP_FROM_EMAIL
         sync: false
-    # Optional persistent disk for the SQLite DB + uploaded profile photo.
-    # Not available on Render's free plan: keep `starter` to use the disk, or
-    # remove the disk block on `free` (data then resets on every deploy).
-    # disk:
-    #   name: portfolio-data
-    #   mountPath: /app/data
-    #   sizeGB: 1
+    # No Render disk needed: data lives in MongoDB Atlas and images are hosted
+    # on Cloudinary, so everything survives deploys/restarts on the free plan.

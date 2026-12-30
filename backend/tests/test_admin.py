@@ -106,7 +106,7 @@ def test_admin_profile_get_and_update(client):
     assert current.status_code == 200
     original = current.json()
     assert original["email"] == "iambibhutidas@gmail.com"
-    assert original["photo"] == "/images/bibhu.webp"
+    assert original["photo"] == "/images/profile.jpg"
 
     updated = client.put(
         "/api/admin/profile",
@@ -191,3 +191,34 @@ def test_admin_profile_photo_upload(client):
 
     # Unknown/traversal file names are 404.
     assert client.get("/api/uploads/..%2F..%2Fetc%2Fpasswd").status_code == 404
+
+
+def test_cloudinary_upload_used_when_configured(client, monkeypatch):
+    """When Cloudinary is configured, the upload goes there and returns its URL."""
+    from app.services import media
+
+    calls = {}
+
+    def fake_configure():
+        calls["configured"] = True
+
+    def fake_upload(data, **kwargs):
+        calls["bytes"] = len(data)
+        calls["folder"] = kwargs.get("folder")
+        return {"secure_url": "https://res.cloudinary.com/demo/image/upload/v1/portfolio/profile-test.png"}
+
+    monkeypatch.setattr(media, "cloudinary_configured", lambda: True)
+    monkeypatch.setattr(media, "_configure_cloudinary", fake_configure)
+    monkeypatch.setattr(media.cloudinary.uploader, "upload", fake_upload)
+
+    headers = {"Authorization": f"Bearer {_login(client)}"}
+    response = client.post(
+        "/api/admin/uploads/photo",
+        headers=headers,
+        files={"file": ("photo.png", _png_bytes(), "image/png")},
+    )
+    assert response.status_code == 201
+    assert response.json()["url"].startswith("https://res.cloudinary.com/")
+    assert calls["configured"] is True
+    assert calls["folder"] == "portfolio/profile"
+    assert calls["bytes"] > 0

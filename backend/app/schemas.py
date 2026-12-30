@@ -22,12 +22,12 @@ class ContactCreate(BaseModel):
 
 class ContactResponse(BaseModel):
     ok: bool = True
-    id: int
+    id: str
     detail: str = "Message received. Thanks for reaching out!"
 
 
 class ProjectOut(BaseModel):
-    id: int
+    id: str
     title: str
     description: str
     href: str
@@ -89,7 +89,7 @@ class TokenResponse(BaseModel):
 
 
 class WorkOut(BaseModel):
-    id: int
+    id: str
     kind: str
     role: str
     company: str
@@ -132,15 +132,13 @@ class WorkUpdate(WorkBase):
 
 
 class CoreSkillOut(BaseModel):
-    id: int
+    id: str
     name: str
-    level: int
     sort_order: int = 0
 
 
 class CoreSkillBase(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    level: int = Field(default=80, ge=0, le=100)
     sort_order: int = Field(default=0, ge=0, le=9999)
 
     @field_validator("name")

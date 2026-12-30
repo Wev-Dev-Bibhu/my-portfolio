@@ -1,35 +1,34 @@
-"""Admin API: login + manage the 'Projects' projects.
+"""Admin API: login + manage projects, work, core skills, profile and uploads.
 
 All routes except /login require `Authorization: Bearer <token>` from
 POST /api/admin/login.
 """
-import uuid
-from pathlib import Path
-
+from bson import ObjectId
+from bson.errors import InvalidId
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
 from app.config import settings
+from app.data import PROFILE_FIELDS
 from app.database import get_db
-from app.models import AppSetting, CoreSkill, Project, WorkExperience
 from app.routers.content import get_profile_overrides, whatsapp_url_for
 from app.schemas import (
     AdminProfileOut,
     AdminProfileUpdate,
+    CoreSkillCreate,
+    CoreSkillOut,
+    CoreSkillUpdate,
     LoginRequest,
     ProjectCreate,
     ProjectOut,
     ProjectUpdate,
-    CoreSkillCreate,
-    CoreSkillOut,
-    CoreSkillUpdate,
     TokenResponse,
     UploadResponse,
     WorkCreate,
     WorkOut,
     WorkUpdate,
 )
+from app.services import media
 from app.services.auth import (
     create_access_token,
     require_admin,
@@ -39,16 +38,14 @@ from app.services.auth import (
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
-def _to_out(row: Project) -> ProjectOut:
-    return ProjectOut(
-        id=row.id,
-        title=row.title,
-        description=row.description,
-        href=row.href,
-        image=row.image,
-        tag=row.tag,
-        sort_order=row.sort_order,
-    )
+def _oid(value: str, label: str) -> ObjectId:
+    try:
+        return ObjectId(value)
+    except (InvalidId, TypeError):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{label} not found.")
+
+
+# ── Auth ─────────────────────────────────────────────────────────────────────
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -62,211 +59,213 @@ def login(payload: LoginRequest) -> TokenResponse:
     return TokenResponse(access_token=token, expires_in=expires_in)
 
 
+# ── Projects ─────────────────────────────────────────────────────────────────
+
+
+def _project_out(row: dict) -> ProjectOut:
+    return ProjectOut(
+        id=str(row["_id"]),
+        title=row.get("title", ""),
+        description=row.get("description", ""),
+        href=row.get("href", ""),
+        image=row.get("image", ""),
+        tag=row.get("tag", ""),
+        sort_order=row.get("sort_order", 0),
+    )
+
+
 @router.get("/projects", response_model=list[ProjectOut])
 def admin_list_projects(
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> list[ProjectOut]:
-    rows = db.execute(select(Project).order_by(Project.sort_order, Project.id)).scalars().all()
-    return [_to_out(row) for row in rows]
+    rows = db.projects.find().sort([("sort_order", 1), ("_id", 1)])
+    return [_project_out(row) for row in rows]
 
 
 @router.post("/projects", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
 def admin_create_project(
     payload: ProjectCreate,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> ProjectOut:
-    row = Project(**payload.model_dump())
-    db.add(row)
-    db.commit()
-    db.refresh(row)
-    return _to_out(row)
+    result = db.projects.insert_one(payload.model_dump())
+    row = db.projects.find_one({"_id": result.inserted_id})
+    assert row is not None
+    return _project_out(row)
 
 
 @router.put("/projects/{project_id}", response_model=ProjectOut)
 def admin_update_project(
-    project_id: int,
+    project_id: str,
     payload: ProjectUpdate,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> ProjectOut:
-    row = db.get(Project, project_id)
+    oid = _oid(project_id, "Project")
+    row = db.projects.find_one_and_update(
+        {"_id": oid},
+        {"$set": payload.model_dump()},
+        return_document=True,
+    )
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
-    for field, value in payload.model_dump().items():
-        setattr(row, field, value)
-    db.commit()
-    db.refresh(row)
-    return _to_out(row)
+    return _project_out(row)
 
 
 @router.delete("/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_project(
-    project_id: int,
-    db: Session = Depends(get_db),
+    project_id: str,
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> Response:
-    row = db.get(Project, project_id)
-    if row is None:
+    oid = _oid(project_id, "Project")
+    result = db.projects.delete_one({"_id": oid})
+    if result.deleted_count == 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
-    db.delete(row)
-    db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ── Work experience (internships & employment) ──────────────────────────────
 
 
-def _work_to_out(row: WorkExperience) -> WorkOut:
+def _work_out(row: dict) -> WorkOut:
     return WorkOut(
-        id=row.id,
-        kind=row.kind,
-        role=row.role,
-        company=row.company,
-        location=row.location,
-        start_date=row.start_date,
-        end_date=row.end_date,
-        description=row.description,
-        sort_order=row.sort_order,
+        id=str(row["_id"]),
+        kind=row.get("kind", "Internship"),
+        role=row.get("role", ""),
+        company=row.get("company", ""),
+        location=row.get("location", ""),
+        start_date=row.get("start_date", ""),
+        end_date=row.get("end_date", ""),
+        description=row.get("description", ""),
+        sort_order=row.get("sort_order", 0),
     )
 
 
 @router.get("/work", response_model=list[WorkOut])
 def admin_list_work(
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> list[WorkOut]:
-    rows = (
-        db.execute(select(WorkExperience).order_by(WorkExperience.sort_order, WorkExperience.id))
-        .scalars()
-        .all()
-    )
-    return [_work_to_out(row) for row in rows]
+    rows = db.work.find().sort([("sort_order", 1), ("_id", 1)])
+    return [_work_out(row) for row in rows]
 
 
 @router.post("/work", response_model=WorkOut, status_code=status.HTTP_201_CREATED)
 def admin_create_work(
     payload: WorkCreate,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> WorkOut:
-    row = WorkExperience(**payload.model_dump())
-    db.add(row)
-    db.commit()
-    db.refresh(row)
-    return _work_to_out(row)
+    result = db.work.insert_one(payload.model_dump())
+    row = db.work.find_one({"_id": result.inserted_id})
+    assert row is not None
+    return _work_out(row)
 
 
 @router.put("/work/{work_id}", response_model=WorkOut)
 def admin_update_work(
-    work_id: int,
+    work_id: str,
     payload: WorkUpdate,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> WorkOut:
-    row = db.get(WorkExperience, work_id)
+    oid = _oid(work_id, "Work entry")
+    row = db.work.find_one_and_update(
+        {"_id": oid},
+        {"$set": payload.model_dump()},
+        return_document=True,
+    )
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Work entry not found.")
-    for field, value in payload.model_dump().items():
-        setattr(row, field, value)
-    db.commit()
-    db.refresh(row)
-    return _work_to_out(row)
+    return _work_out(row)
 
 
 @router.delete("/work/{work_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_work(
-    work_id: int,
-    db: Session = Depends(get_db),
+    work_id: str,
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> Response:
-    row = db.get(WorkExperience, work_id)
-    if row is None:
+    oid = _oid(work_id, "Work entry")
+    result = db.work.delete_one({"_id": oid})
+    if result.deleted_count == 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Work entry not found.")
-    db.delete(row)
-    db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ── Core skills ─────────────────────────────────────────────────────────────
 
 
-def _skill_to_out(row: CoreSkill) -> CoreSkillOut:
-    return CoreSkillOut(id=row.id, name=row.name, level=row.level, sort_order=row.sort_order)
+def _skill_out(row: dict) -> CoreSkillOut:
+    return CoreSkillOut(
+        id=str(row["_id"]),
+        name=row.get("name", ""),
+        sort_order=row.get("sort_order", 0),
+    )
 
 
 @router.get("/core-skills", response_model=list[CoreSkillOut])
 def admin_list_core_skills(
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> list[CoreSkillOut]:
-    rows = (
-        db.execute(select(CoreSkill).order_by(CoreSkill.sort_order, CoreSkill.id))
-        .scalars()
-        .all()
-    )
-    return [_skill_to_out(row) for row in rows]
+    rows = db.core_skills.find().sort([("sort_order", 1), ("_id", 1)])
+    return [_skill_out(row) for row in rows]
 
 
 @router.post("/core-skills", response_model=CoreSkillOut, status_code=status.HTTP_201_CREATED)
 def admin_create_core_skill(
     payload: CoreSkillCreate,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> CoreSkillOut:
-    row = CoreSkill(**payload.model_dump())
-    db.add(row)
-    db.commit()
-    db.refresh(row)
-    return _skill_to_out(row)
+    result = db.core_skills.insert_one(payload.model_dump())
+    row = db.core_skills.find_one({"_id": result.inserted_id})
+    assert row is not None
+    return _skill_out(row)
 
 
 @router.put("/core-skills/{skill_id}", response_model=CoreSkillOut)
 def admin_update_core_skill(
-    skill_id: int,
+    skill_id: str,
     payload: CoreSkillUpdate,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> CoreSkillOut:
-    row = db.get(CoreSkill, skill_id)
+    oid = _oid(skill_id, "Skill")
+    row = db.core_skills.find_one_and_update(
+        {"_id": oid},
+        {"$set": payload.model_dump()},
+        return_document=True,
+    )
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill not found.")
-    for field, value in payload.model_dump().items():
-        setattr(row, field, value)
-    db.commit()
-    db.refresh(row)
-    return _skill_to_out(row)
+    return _skill_out(row)
 
 
 @router.delete("/core-skills/{skill_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_core_skill(
-    skill_id: int,
-    db: Session = Depends(get_db),
+    skill_id: str,
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> Response:
-    row = db.get(CoreSkill, skill_id)
-    if row is None:
+    oid = _oid(skill_id, "Skill")
+    result = db.core_skills.delete_one({"_id": oid})
+    if result.deleted_count == 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill not found.")
-    db.delete(row)
-    db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ── Profile (email, mobile number, profile photo) ───────────────────────────
 
 
-def _upsert_setting(db: Session, key: str, value: str) -> None:
-    row = db.get(AppSetting, key)
-    if row is None:
-        db.add(AppSetting(key=key, value=value))
-    else:
-        row.value = value
+def _upsert_setting(db: Database, key: str, value: str) -> None:
+    db.settings.update_one({"_id": key}, {"$set": {"value": value}}, upsert=True)
 
 
-def _admin_profile(db: Session) -> AdminProfileOut:
-    from app.data import PROFILE_FIELDS
-
+def _admin_profile(db: Database) -> AdminProfileOut:
     overrides = get_profile_overrides(db)
     email = overrides.get("profile_email") or PROFILE_FIELDS["email"]
     phone = overrides.get("profile_phone") or PROFILE_FIELDS["phone"]
@@ -276,7 +275,7 @@ def _admin_profile(db: Session) -> AdminProfileOut:
 
 @router.get("/profile", response_model=AdminProfileOut)
 def admin_get_profile(
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> AdminProfileOut:
     return _admin_profile(db)
@@ -285,15 +284,16 @@ def admin_get_profile(
 @router.put("/profile", response_model=AdminProfileOut)
 def admin_update_profile(
     payload: AdminProfileUpdate,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
     _admin: dict = Depends(require_admin),
 ) -> AdminProfileOut:
     _upsert_setting(db, "profile_email", str(payload.email))
     _upsert_setting(db, "profile_phone", payload.phone)
     _upsert_setting(db, "profile_photo", payload.photo)
-    db.commit()
     return _admin_profile(db)
 
+
+# ── Image uploads (Cloudinary, with local fallback) ─────────────────────────
 
 # Magic-byte signatures for the image types we accept (client-supplied
 # content-type / filename are never trusted).
@@ -331,8 +331,11 @@ async def admin_upload_profile_photo(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Unsupported image. Please upload a PNG, JPG, GIF or WEBP file.",
         )
-    upload_dir = Path(settings.UPLOAD_DIR)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"profile-{uuid.uuid4().hex}.{ext}"
-    (upload_dir / filename).write_bytes(data)
-    return UploadResponse(url=f"/api/uploads/{filename}")
+    try:
+        url = media.upload_image(data, ext)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not upload the image. Please try again.",
+        )
+    return UploadResponse(url=url)

@@ -5,7 +5,7 @@ def test_profile(client):
     assert body["name"] == "Bibhuti Ranjan Das"
     assert len(body["projects"]) == 4
     assert len(body["skills"]) == 10
-    assert len(body["socials"]) == 5
+    assert len(body["socials"]) == 3
 
 
 def test_projects(client):

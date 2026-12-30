@@ -18,7 +18,7 @@ import {
 } from "@/lib/api";
 import { refreshCoreSkills } from "@/hooks/useCoreSkills";
 
-const EMPTY_FORM: CoreSkillInput = { name: "", level: 80, sort_order: 0 };
+const EMPTY_FORM: CoreSkillInput = { name: "", sort_order: 0 };
 
 export default function AdminSkills() {
   const navigate = useNavigate();
@@ -27,7 +27,7 @@ export default function AdminSkills() {
   const [items, setItems] = useState<ApiCoreSkill[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CoreSkillInput>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
 
@@ -74,7 +74,7 @@ export default function AdminSkills() {
 
   const startEdit = (item: ApiCoreSkill) => {
     setEditingId(item.id);
-    setForm({ name: item.name, level: item.level, sort_order: item.sort_order });
+    setForm({ name: item.name, sort_order: item.sort_order });
     setFormError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -86,16 +86,11 @@ export default function AdminSkills() {
       setFormError("Skill name is required.");
       return;
     }
-    if (!Number.isFinite(form.level) || form.level < 0 || form.level > 100) {
-      setFormError("Level must be between 0 and 100.");
-      return;
-    }
     if (!token) return;
     setSaving(true);
     setFormError("");
     const payload: CoreSkillInput = {
       name,
-      level: Math.round(form.level),
       sort_order: Number.isFinite(form.sort_order) ? Math.max(0, Math.trunc(form.sort_order)) : 0,
     };
     try {
@@ -150,12 +145,10 @@ export default function AdminSkills() {
       const [a, b] = await Promise.all([
         adminUpdateCoreSkill(token, item.id, {
           name: item.name,
-          level: item.level,
           sort_order: bOrder === aOrder ? aOrder + direction : bOrder,
         }),
         adminUpdateCoreSkill(token, swapWith.id, {
           name: swapWith.name,
-          level: swapWith.level,
           sort_order: bOrder === aOrder ? bOrder - direction : aOrder,
         }),
       ]);
@@ -207,14 +200,7 @@ export default function AdminSkills() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-outfit text-base font-semibold text-white">{item.name}</h2>
-                      <span className="font-outfit text-xs font-bold text-brand-orange">{item.level}%</span>
                       <span className="font-manrope text-[11px] text-zinc-500">Order {item.sort_order}</span>
-                    </div>
-                    <div className="pf-skill-track mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                      <div
-                        className="pf-skill-fill pf-gradient-brand h-full rounded-full"
-                        style={{ width: `${Math.max(0, Math.min(100, item.level))}%` }}
-                      />
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
@@ -298,32 +284,6 @@ export default function AdminSkills() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="skill-level" className="font-outfit text-sm text-zinc-200">
-                  Level — {form.level}%
-                </Label>
-                <input
-                  id="skill-level"
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Number.isFinite(form.level) ? form.level : 0}
-                  onChange={(e) => setForm({ ...form, level: Number(e.target.value) })}
-                  className="w-full accent-[#ff8a00]"
-                />
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={form.level}
-                  onChange={(e) =>
-                    setForm({ ...form, level: e.target.value === "" ? 0 : Number(e.target.value) })
-                  }
-                  className="h-10 rounded-xl border-white/10 bg-white/[0.03] font-manrope text-white"
-                />
-              </div>
-
-              <div className="space-y-1.5">
                 <Label htmlFor="skill-order" className="font-outfit text-sm text-zinc-200">
                   Order
                 </Label>
@@ -374,5 +334,5 @@ export default function AdminSkills() {
 }
 
 function byOrder(a: ApiCoreSkill, b: ApiCoreSkill): number {
-  return a.sort_order - b.sort_order || a.id - b.id;
+  return a.sort_order - b.sort_order || String(a.id).localeCompare(String(b.id));
 }

@@ -20,15 +20,13 @@ reliable websites and web applications.
 - **Work** — my internships and employment history.
 - **Projects** — a showcase of some of my latest projects, each linking to the live site.
 - **Core Skills** — the core skills I bring to every project.
-- **Contact** — send me a message directly from the site, or reach me by email, phone or WhatsApp.
+- **Contact** — send me a message directly from the site, or reach me by email or WhatsApp.
 
 ## Get in touch
 
 - **Email:** [iambibhutidas@gmail.com](mailto:iambibhutidas@gmail.com)
-- **Phone / WhatsApp:** [+91 81180 10606](https://wa.me/+918118010606)
 - **LinkedIn:** [bibhuti-ranjan-das-3ba258201](https://www.linkedin.com/in/bibhuti-ranjan-das-3ba258201)
 - **GitHub:** [Wev-Dev-Bibhu](https://github.com/Wev-Dev-Bibhu)
-- **Instagram:** [@whitedevil_2050](https://instagram.com/whitedevil_2050)
 
 ## Resume
 

@@ -17,12 +17,10 @@ coverage
 .vscode
 .idea
 
-# --- Docker / docs / legacy PHP mailer ---
+# --- Docker / docs ---
 docker-compose*.yml
 Dockerfile*
 *.md
-smtp
-mail.php
 # --- Backend (bundled into the image, but no local state / tests) ---
 backend/data
 backend/.venv

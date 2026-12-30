@@ -1,70 +1,70 @@
 """
-Database engine, session factory and schema bootstrap.
+MongoDB connection and schema bootstrap.
 
-SQLite by default (see app.config.settings.DATABASE_URL). The engine is built
-lazily-friendly so tests can point DATABASE_URL at a temp file before importing
-anything that creates tables.
+Uses PyMongo with the synchronous driver (FastAPI runs sync endpoints in a
+threadpool, so this is simple and safe). Connection string comes from
+settings.MONGODB_URI:
+
+  • Render        → MongoDB Atlas SRV string (mongodb+srv://...)
+  • docker-compose → mongodb://mongo:27017
+  • tests          → mongomock://test (in-process mock, no server required)
 """
-from pathlib import Path
+from pymongo.database import Database
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
-
-
-class Base(DeclarativeBase):
-    pass
+from app.config import settings
 
 
-def _make_engine(database_url: str):
-    connect_args = {}
-    if database_url.startswith("sqlite"):
-        # Allow FastAPI's threadpool to share the SQLite connection check.
-        connect_args["check_same_thread"] = False
-        # Ensure the parent directory exists for file-backed SQLite URLs.
-        path_part = database_url.split("///", 1)[-1]
-        if path_part and path_part not in (":memory:", ""):
-            Path(path_part).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(database_url, connect_args=connect_args, future=True, pool_pre_ping=True)
+def _make_client(uri: str):
+    if uri.startswith("mongomock://"):
+        import mongomock
+
+        return mongomock.MongoClient()
+    from pymongo import MongoClient
+
+    return MongoClient(
+        uri,
+        serverSelectionTimeoutMS=8000,
+        connectTimeoutMS=8000,
+        tz_aware=True,
+        appname="bibhuti-portfolio",
+    )
 
 
-from app.config import settings  # noqa: E402
-
-engine = _make_engine(settings.DATABASE_URL)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+client = _make_client(settings.MONGODB_URI)
+db: Database = client[settings.MONGODB_DB]
 
 
 def seed_projects_if_needed() -> None:
     """
     Seed the default 'Projects' entries exactly once.
 
-    An AppSetting flag records that seeding already happened, so if the admin
+    A settings document records that seeding already happened, so if the admin
     later deletes every project they do not silently reappear on restart.
     """
     from app.data import DEFAULT_PROJECTS
-    from app.models import AppSetting, Project
 
-    with SessionLocal() as db:
-        if db.get(AppSetting, "projects_seeded") is not None:
-            return
-        if db.query(Project).count() == 0:
-            for project in DEFAULT_PROJECTS:
-                db.add(Project(**project))
-        db.add(AppSetting(key="projects_seeded", value="1"))
-        db.commit()
+    if db.settings.find_one({"_id": "projects_seeded"}) is not None:
+        return
+
+    if db.projects.count_documents({}) == 0:
+        for project in DEFAULT_PROJECTS:
+            db.projects.insert_one(dict(project))
+    db.settings.update_one(
+        {"_id": "projects_seeded"},
+        {"$set": {"value": "1"}},
+        upsert=True,
+    )
 
 
 def init_db() -> None:
-    """Create tables if they do not exist (idempotent) and seed default projects."""
-    from app import models  # noqa: F401  — register ORM models on Base.metadata
-
-    Base.metadata.create_all(bind=engine)
+    """Create indexes (idempotent) and seed default projects on first start."""
+    db.projects.create_index([("sort_order", 1), ("_id", 1)])
+    db.work.create_index([("sort_order", 1), ("_id", 1)])
+    db.core_skills.create_index([("sort_order", 1), ("_id", 1)])
+    db.contact_messages.create_index([("created_at", -1)])
     seed_projects_if_needed()
 
 
-def get_db():
-    """FastAPI dependency yielding a scoped database session."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+def get_db() -> Database:
+    """FastAPI dependency returning the MongoDB database handle."""
+    return db

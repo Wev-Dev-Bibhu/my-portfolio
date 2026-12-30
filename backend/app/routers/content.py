@@ -1,17 +1,14 @@
-"""Public portfolio content API: profile, projects, skills and uploaded media."""
+"""Public portfolio content API: profile, projects, work, skills and uploads."""
 import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
 from app.config import settings
-
 from app.data import PROFILE_FIELDS, SKILLS, SOCIALS
 from app.database import get_db
-from app.models import AppSetting, CoreSkill, Project, WorkExperience
 from app.schemas import CoreSkillOut, ProfileOut, ProjectOut, SkillOut, WorkOut
 
 router = APIRouter(prefix="/api", tags=["content"])
@@ -19,9 +16,9 @@ router = APIRouter(prefix="/api", tags=["content"])
 PROFILE_KEYS = ("profile_email", "profile_phone", "profile_photo")
 
 
-def get_profile_overrides(db: Session) -> dict[str, str]:
-    rows = db.query(AppSetting).filter(AppSetting.key.in_(PROFILE_KEYS)).all()
-    return {row.key: row.value for row in rows}
+def get_profile_overrides(db: Database) -> dict[str, str]:
+    rows = db.settings.find({"_id": {"$in": list(PROFILE_KEYS)}})
+    return {row["_id"]: row.get("value", "") for row in rows}
 
 
 WHATSAPP_TEXT = "?text=Hii..%20%20I'm%20interested%20to%20hire%20you"
@@ -32,7 +29,7 @@ def whatsapp_url_for(phone: str) -> str:
     return f"https://wa.me/+{digits}/{WHATSAPP_TEXT}" if digits else ""
 
 
-def build_profile_fields(db: Session) -> dict:
+def build_profile_fields(db: Database) -> dict:
     fields = dict(PROFILE_FIELDS)
     overrides = get_profile_overrides(db)
     if overrides.get("profile_email"):
@@ -45,24 +42,54 @@ def build_profile_fields(db: Session) -> dict:
     return fields
 
 
-def list_projects(db: Session) -> list[ProjectOut]:
-    rows = db.execute(select(Project).order_by(Project.sort_order, Project.id)).scalars().all()
+def list_projects(db: Database) -> list[ProjectOut]:
+    rows = db.projects.find().sort([("sort_order", 1), ("_id", 1)])
     return [
         ProjectOut(
-            id=row.id,
-            title=row.title,
-            description=row.description,
-            href=row.href,
-            image=row.image,
-            tag=row.tag,
-            sort_order=row.sort_order,
+            id=str(row["_id"]),
+            title=row.get("title", ""),
+            description=row.get("description", ""),
+            href=row.get("href", ""),
+            image=row.get("image", ""),
+            tag=row.get("tag", ""),
+            sort_order=row.get("sort_order", 0),
+        )
+        for row in rows
+    ]
+
+
+def list_work(db: Database) -> list[WorkOut]:
+    rows = db.work.find().sort([("sort_order", 1), ("_id", 1)])
+    return [
+        WorkOut(
+            id=str(row["_id"]),
+            kind=row.get("kind", "Internship"),
+            role=row.get("role", ""),
+            company=row.get("company", ""),
+            location=row.get("location", ""),
+            start_date=row.get("start_date", ""),
+            end_date=row.get("end_date", ""),
+            description=row.get("description", ""),
+            sort_order=row.get("sort_order", 0),
+        )
+        for row in rows
+    ]
+
+
+def list_core_skills(db: Database) -> list[CoreSkillOut]:
+    rows = db.core_skills.find().sort([("sort_order", 1), ("_id", 1)])
+    return [
+        CoreSkillOut(
+            id=str(row["_id"]),
+            name=row.get("name", ""),
+            sort_order=row.get("sort_order", 0),
         )
         for row in rows
     ]
 
 
 @router.get("/profile", response_model=ProfileOut)
-def get_profile(db: Session = Depends(get_db)) -> ProfileOut:
+def get_profile(db: Database = Depends(get_db)) -> ProfileOut:
     return ProfileOut(
         **build_profile_fields(db),
         socials=SOCIALS,
@@ -72,51 +99,17 @@ def get_profile(db: Session = Depends(get_db)) -> ProfileOut:
 
 
 @router.get("/projects", response_model=list[ProjectOut])
-def get_projects(db: Session = Depends(get_db)) -> list[ProjectOut]:
+def get_projects(db: Database = Depends(get_db)) -> list[ProjectOut]:
     return list_projects(db)
 
 
-def list_work(db: Session) -> list[WorkOut]:
-    rows = (
-        db.execute(select(WorkExperience).order_by(WorkExperience.sort_order, WorkExperience.id))
-        .scalars()
-        .all()
-    )
-    return [
-        WorkOut(
-            id=row.id,
-            kind=row.kind,
-            role=row.role,
-            company=row.company,
-            location=row.location,
-            start_date=row.start_date,
-            end_date=row.end_date,
-            description=row.description,
-            sort_order=row.sort_order,
-        )
-        for row in rows
-    ]
-
-
 @router.get("/work", response_model=list[WorkOut])
-def get_work(db: Session = Depends(get_db)) -> list[WorkOut]:
+def get_work(db: Database = Depends(get_db)) -> list[WorkOut]:
     return list_work(db)
 
 
-def list_core_skills(db: Session) -> list[CoreSkillOut]:
-    rows = (
-        db.execute(select(CoreSkill).order_by(CoreSkill.sort_order, CoreSkill.id))
-        .scalars()
-        .all()
-    )
-    return [
-        CoreSkillOut(id=row.id, name=row.name, level=row.level, sort_order=row.sort_order)
-        for row in rows
-    ]
-
-
 @router.get("/core-skills", response_model=list[CoreSkillOut])
-def get_core_skills(db: Session = Depends(get_db)) -> list[CoreSkillOut]:
+def get_core_skills(db: Database = Depends(get_db)) -> list[CoreSkillOut]:
     return list_core_skills(db)
 
 
@@ -130,7 +123,7 @@ _SAFE_FILENAME = re.compile(r"^[A-Za-z0-9._-]+$")
 
 @router.get("/uploads/{filename}")
 def get_upload(filename: str) -> FileResponse:
-    """Serve an uploaded file (e.g. the admin-uploaded profile photo)."""
+    """Serve an uploaded file (local-disk fallback when Cloudinary is off)."""
     if not _SAFE_FILENAME.match(filename) or ".." in filename:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found.")
     upload_dir = Path(settings.UPLOAD_DIR).resolve()

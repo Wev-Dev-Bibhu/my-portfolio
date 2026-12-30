@@ -50,7 +50,7 @@ export default function AdminProjects() {
   const [projects, setProjects] = useState<ApiProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectInput>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
 
@@ -494,7 +494,7 @@ export default function AdminProjects() {
 }
 
 function byOrder(a: ApiProject, b: ApiProject): number {
-  return a.sort_order - b.sort_order || a.id - b.id;
+  return a.sort_order - b.sort_order || String(a.id).localeCompare(String(b.id));
 }
 
 function toInput(project: ApiProject): ProjectInput {

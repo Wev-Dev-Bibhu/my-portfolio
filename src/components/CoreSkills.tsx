@@ -40,22 +40,13 @@ export function CoreSkills() {
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {skills.map((skill, index) => (
+              {skills.map((skill) => (
                 <article key={skill.id} className="pf-glass pf-card-hover rounded-2xl p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="pf-gradient-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white">
-                        <Sparkles className="h-4 w-4" />
-                      </span>
-                      <h3 className="font-outfit text-base font-semibold text-white">{skill.name}</h3>
-                    </div>
-                    <span className="font-outfit text-sm font-bold text-brand-orange">{skill.level}%</span>
-                  </div>
-                  <div className="pf-skill-track mt-4 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                    <div
-                      className="pf-skill-fill pf-gradient-brand h-full rounded-full transition-[width] duration-1000 ease-out"
-                      style={{ width: visible ? `${skill.level}%` : "0%", transitionDelay: `${index * 70}ms` }}
-                    />
+                  <div className="flex items-center gap-3">
+                    <span className="pf-gradient-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <h3 className="font-outfit text-base font-semibold text-white">{skill.name}</h3>
                   </div>
                 </article>
               ))}

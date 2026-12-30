@@ -1,8 +1,5 @@
-from sqlalchemy import select
-
 from app.config import settings
-from app.database import SessionLocal
-from app.models import ContactMessage
+from app.database import db
 
 VALID = {
     "name": "Ada Lovelace",
@@ -16,13 +13,15 @@ def test_contact_stores_message(client):
     assert response.status_code == 201
     body = response.json()
     assert body["ok"] is True
-    assert isinstance(body["id"], int)
+    assert isinstance(body["id"], str) and body["id"]
 
-    with SessionLocal() as db:
-        row = db.execute(select(ContactMessage).where(ContactMessage.id == body["id"])).scalar_one()
-        assert row.name == "Ada Lovelace"
-        assert row.email == "ada@example.com"
-        assert "new project" in row.message
+    from bson import ObjectId
+
+    row = db.contact_messages.find_one({"_id": ObjectId(body["id"])})
+    assert row is not None
+    assert row["name"] == "Ada Lovelace"
+    assert row["email"] == "ada@example.com"
+    assert "new project" in row["message"]
 
 
 def test_contact_rejects_invalid_email(client):

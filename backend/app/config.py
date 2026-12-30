@@ -23,15 +23,27 @@ class Settings(BaseSettings):
     # direct cross-origin calls).
     CORS_ORIGINS: str = "http://localhost:8080,http://127.0.0.1:8080"
 
-    # --- Storage ------------------------------------------------------------
-    # SQLite by default (zero external services for a portfolio site). Swap for
-    # `postgresql+psycopg://user:pass@host:5432/db` if you ever move to Postgres.
-    DATABASE_URL: str = f"sqlite:///{_DEFAULT_DB_PATH}"
+    # --- Storage (MongoDB) ---------------------------------------------------
+    # MongoDB connection string. On Render set this to the MongoDB Atlas
+    # connection string (mongodb+srv://user:pass@cluster.mongodb.net/...).
+    # Local docker-compose uses mongodb://mongo:27017; tests use
+    # "mongomock://test" (in-memory, no server needed).
+    MONGODB_URI: str = "mongodb://localhost:27017"
+    MONGODB_DB: str = "portfolio"
 
-    # Directory for uploaded media (profile photo). Lives next to the SQLite
-    # file inside /app/data so the same Docker volume persists both.
+    # Local fallback directory for uploaded media (profile photo) when
+    # Cloudinary is not configured. On Render uploads go to Cloudinary.
     UPLOAD_DIR: str = str(Path(__file__).resolve().parents[1] / "data" / "uploads")
     MAX_UPLOAD_BYTES: int = 2 * 1024 * 1024  # 2 MB
+
+    # --- Cloudinary (image hosting) ------------------------------------------
+    # Either set CLOUDINARY_URL (cloudinary://API_KEY:API_SECRET@CLOUD_NAME) or
+    # the three separate values below. When unset, uploads fall back to local
+    # disk storage (fine for local development, not persistent on Render).
+    CLOUDINARY_URL: str = ""
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
 
     # --- Admin area (/admin-login → /admin) --------------------------------
     # Credentials come from the environment (backend/.env locally, deployment

@@ -74,7 +74,7 @@ export function About() {
             />
             <div className="pf-glass overflow-hidden rounded-[1.75rem] p-2">
               <img
-                src={profile.photo || "/images/bibhu.webp"}
+                src={profile.photo || "/images/profile.jpg"}
                 alt="Bibhuti Ranjan Das"
                 loading="lazy"
                 className="aspect-[4/5] w-full rounded-[1.4rem] object-cover"

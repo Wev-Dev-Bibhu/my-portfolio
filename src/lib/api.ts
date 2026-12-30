@@ -5,7 +5,7 @@ export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ||
 export const TOKEN_KEY = "portfolio-admin-token";
 
 export type ApiProject = {
-  id: number;
+  id: string;
   title: string;
   description: string;
   href: string;
@@ -130,7 +130,7 @@ export function adminCreateProject(token: string, payload: ProjectInput): Promis
 
 export function adminUpdateProject(
   token: string,
-  id: number,
+  id: string,
   payload: ProjectInput,
 ): Promise<ApiProject> {
   return request<ApiProject>(`/admin/projects/${id}`, {
@@ -140,7 +140,7 @@ export function adminUpdateProject(
   });
 }
 
-export function adminDeleteProject(token: string, id: number): Promise<void> {
+export function adminDeleteProject(token: string, id: string): Promise<void> {
   return request<void>(`/admin/projects/${id}`, {
     method: "DELETE",
     headers: authHeaders(token),
@@ -198,7 +198,7 @@ export async function adminUploadProfilePhoto(token: string, file: File): Promis
 export type WorkKind = "Internship" | "Employment";
 
 export type ApiWork = {
-  id: number;
+  id: string;
   kind: WorkKind;
   role: string;
   company: string;
@@ -236,7 +236,7 @@ export function adminCreateWork(token: string, payload: WorkInput): Promise<ApiW
   });
 }
 
-export function adminUpdateWork(token: string, id: number, payload: WorkInput): Promise<ApiWork> {
+export function adminUpdateWork(token: string, id: string, payload: WorkInput): Promise<ApiWork> {
   return request<ApiWork>(`/admin/work/${id}`, {
     method: "PUT",
     headers: authHeaders(token),
@@ -244,7 +244,7 @@ export function adminUpdateWork(token: string, id: number, payload: WorkInput): 
   });
 }
 
-export function adminDeleteWork(token: string, id: number): Promise<void> {
+export function adminDeleteWork(token: string, id: string): Promise<void> {
   return request<void>(`/admin/work/${id}`, {
     method: "DELETE",
     headers: authHeaders(token),
@@ -254,15 +254,13 @@ export function adminDeleteWork(token: string, id: number): Promise<void> {
 /* ── Core skills ────────────────────────────────────────────────────────── */
 
 export type ApiCoreSkill = {
-  id: number;
+  id: string;
   name: string;
-  level: number;
   sort_order: number;
 };
 
 export type CoreSkillInput = {
   name: string;
-  level: number;
   sort_order: number;
 };
 
@@ -284,7 +282,7 @@ export function adminCreateCoreSkill(token: string, payload: CoreSkillInput): Pr
 
 export function adminUpdateCoreSkill(
   token: string,
-  id: number,
+  id: string,
   payload: CoreSkillInput,
 ): Promise<ApiCoreSkill> {
   return request<ApiCoreSkill>(`/admin/core-skills/${id}`, {
@@ -294,7 +292,7 @@ export function adminUpdateCoreSkill(
   });
 }
 
-export function adminDeleteCoreSkill(token: string, id: number): Promise<void> {
+export function adminDeleteCoreSkill(token: string, id: string): Promise<void> {
   return request<void>(`/admin/core-skills/${id}`, {
     method: "DELETE",
     headers: authHeaders(token),

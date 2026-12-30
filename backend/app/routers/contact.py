@@ -3,13 +3,13 @@ import logging
 import threading
 import time
 from collections import defaultdict, deque
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
 from app.config import settings
 from app.database import get_db
-from app.models import ContactMessage
 from app.schemas import ContactCreate, ContactResponse
 from app.services.email import send_contact_notification
 
@@ -51,24 +51,25 @@ def _check_rate_limit(ip: str) -> None:
 def submit_contact(
     payload: ContactCreate,
     request: Request,
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
 ) -> ContactResponse:
     ip = _client_ip(request)
     _check_rate_limit(ip)
 
-    row = ContactMessage(
-        name=payload.name,
-        email=str(payload.email),
-        message=payload.message,
-        ip_address=ip,
+    result = db.contact_messages.insert_one(
+        {
+            "name": payload.name,
+            "email": str(payload.email),
+            "message": payload.message,
+            "created_at": datetime.now(timezone.utc),
+            "ip_address": ip,
+        }
     )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
+    message_id = str(result.inserted_id)
 
-    logger.info("Contact message #%s stored from %s", row.id, ip)
+    logger.info("Contact message #%s stored from %s", message_id, ip)
 
     # Optional email notification (no-op unless SMTP_* env vars are set).
     send_contact_notification(payload.name, str(payload.email), payload.message)
 
-    return ContactResponse(id=row.id)
+    return ContactResponse(id=message_id)

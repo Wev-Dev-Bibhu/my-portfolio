@@ -1,14 +1,19 @@
-"""Shared pytest fixtures — a throwaway SQLite database per test session."""
+"""Shared pytest fixtures — an in-memory mongomock database per test session."""
 import os
 import tempfile
 from pathlib import Path
 
-# Point the app at a temp SQLite file BEFORE importing app modules, so tests
-# never touch the real backend/data/portfolio.db.
 _tmp_dir = tempfile.mkdtemp(prefix="portfolio-backend-tests-")
-os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp_dir) / 'test.db'}"
+# mongomock:// → in-process fake MongoDB, no server needed.
+os.environ["MONGODB_URI"] = "mongomock://test"
+os.environ["MONGODB_DB"] = "portfolio_test"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["UPLOAD_DIR"] = str(Path(_tmp_dir) / "uploads")
+# Tests exercise the local-disk upload path by default.
+os.environ["CLOUDINARY_URL"] = ""
+os.environ["CLOUDINARY_CLOUD_NAME"] = ""
+os.environ["CLOUDINARY_API_KEY"] = ""
+os.environ["CLOUDINARY_API_SECRET"] = ""
 # Keep tests deterministic: never attempt outbound email.
 os.environ["SMTP_HOST"] = ""
 os.environ["SMTP_USERNAME"] = ""
@@ -16,16 +21,15 @@ os.environ["SMTP_USERNAME"] = ""
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.database import Base, engine  # noqa: E402
+from app.database import db, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers import contact as contact_router  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _create_schema():
-    Base.metadata.create_all(bind=engine)
+def _init_database():
+    init_db()
     yield
-    Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture(autouse=True)
