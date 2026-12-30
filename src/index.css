@@ -1,0 +1,373 @@
+/* Portfolio design tokens — Tailwind + shadcn only.
+   Identity learned from ai-skill-forge (PeopleFirst): deep navy ink, violet primary,
+   violet → magenta signature gradient, Outfit display type, Inter UI text. */
+@import "./styles/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Portfolio landing-page design system ─────────────────────────────────── */
+
+:root {
+  --pf-bg: #030308;
+  --pf-surface: rgba(255, 255, 255, 0.02);
+  --pf-surface-hover: rgba(255, 255, 255, 0.04);
+  --pf-glass: rgba(10, 10, 20, 0.55);
+  --pf-border: rgba(255, 255, 255, 0.06);
+  --pf-border-active: rgba(255, 138, 0, 0.35);
+  --pf-orange: #ff8a00;
+  --pf-gold: #ffc400;
+  --pf-navy: #0a0a1f;
+}
+
+.font-outfit {
+  font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+}
+.font-manrope {
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+.font-instrument {
+  font-family: "Instrument Serif", ui-serif, Georgia, serif;
+}
+
+.pf-noise::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.35'/></svg>");
+}
+
+.pf-grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 0%, rgba(0, 0, 0, 0.9) 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, rgba(0, 0, 0, 0.9) 0%, transparent 70%);
+}
+
+.pf-hero-glow {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(255, 138, 0, 0.22) 0%, rgba(3, 3, 8, 0) 60%),
+    radial-gradient(800px 400px at 85% 30%, rgba(255, 196, 0, 0.16) 0%, rgba(3, 3, 8, 0) 60%),
+    radial-gradient(900px 500px at 10% 60%, rgba(255, 94, 0, 0.14) 0%, rgba(3, 3, 8, 0) 60%);
+}
+
+.pf-glass {
+  background: var(--pf-glass);
+  border: 1px solid var(--pf-border);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+.pf-card-hover {
+  transition:
+    transform 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    background 0.35s ease;
+}
+.pf-card-hover:hover {
+  transform: translateY(-4px);
+  border-color: var(--pf-border-active);
+  box-shadow:
+    0 0 60px -20px rgba(255, 138, 0, 0.35),
+    0 0 0 1px rgba(255, 138, 0, 0.15) inset;
+  background: var(--pf-surface-hover);
+}
+
+.pf-gradient-text {
+  background: linear-gradient(135deg, #ffffff 0%, #ffe8c7 60%, #ff8a00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.pf-btn-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.4rem;
+  border-radius: 999px;
+  color: #0a0a1f;
+  font-weight: 600;
+  font-family: "Outfit", sans-serif;
+  background: linear-gradient(135deg, #ff8a00 0%, #ffc400 100%);
+  box-shadow:
+    0 10px 40px -10px rgba(255, 138, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.3s ease,
+    filter 0.2s ease;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+}
+.pf-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 14px 50px -10px rgba(255, 196, 0, 0.55);
+}
+.pf-btn-primary:active {
+  transform: translateY(0);
+}
+
+.pf-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: 999px;
+  color: #fff;
+  font-family: "Outfit", sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pf-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.pf-chev-watermark {
+  font-family: "Outfit", sans-serif;
+  font-weight: 900;
+  color: rgba(255, 138, 0, 0.05);
+  letter-spacing: -0.1em;
+  user-select: none;
+  pointer-events: none;
+}
+
+.pf-ring-pulse {
+  box-shadow: 0 0 0 0 rgba(255, 138, 0, 0.55);
+  animation: pfRingPulse 2.4s ease-out infinite;
+}
+@keyframes pfRingPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 138, 0, 0.55);
+  }
+  80% {
+    box-shadow: 0 0 0 16px rgba(255, 138, 0, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 138, 0, 0);
+  }
+}
+
+/* Scroll-reveal (paired with useReveal). */
+.pf-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.7s cubic-bezier(0.2, 0, 0, 1);
+}
+.pf-reveal.pf-reveal-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Skill bar shimmer. */
+.pf-skill-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+.pf-skill-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff8a00 0%, #ffc400 100%);
+  box-shadow: 0 0 18px rgba(255, 138, 0, 0.55);
+  transition: width 1.4s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ── Light theme overrides ───────────────────────────────────────────────── */
+[data-pf-theme="light"] {
+  --pf-bg: #f6f5f3;
+  --pf-glass: rgba(255, 255, 255, 0.82);
+  --pf-border: rgba(255, 138, 0, 0.18);
+  --pf-border-active: rgba(255, 138, 0, 0.55);
+  --pf-surface: rgba(255, 138, 0, 0.05);
+  --pf-surface-hover: rgba(255, 138, 0, 0.09);
+}
+[data-pf-theme="light"] .pf-dark-bg {
+  background-color: #f6f5f3 !important;
+}
+[data-pf-theme="light"] .pf-hero-glow {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(255, 138, 0, 0.2) 0%, rgba(246, 245, 243, 0) 60%),
+    radial-gradient(800px 400px at 85% 30%, rgba(255, 196, 0, 0.1) 0%, rgba(246, 245, 243, 0) 60%),
+    radial-gradient(900px 500px at 10% 60%, rgba(255, 94, 0, 0.08) 0%, rgba(246, 245, 243, 0) 60%);
+}
+[data-pf-theme="light"] .pf-grid-bg {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+}
+[data-pf-theme="light"] .pf-gradient-text {
+  background: linear-gradient(135deg, #1a1a3e 0%, #b45309 55%, #ea8a00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+[data-pf-theme="light"] .pf-btn-ghost {
+  color: #0a0a18;
+  border-color: rgba(0, 0, 0, 0.18);
+  background: rgba(0, 0, 0, 0.04);
+}
+[data-pf-theme="light"] .pf-btn-ghost:hover {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.28);
+}
+[data-pf-theme="light"] .pf-glass {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(255, 138, 0, 0.16) !important;
+  box-shadow: 0 2px 24px rgba(255, 138, 0, 0.08);
+}
+[data-pf-theme="light"] .pf-card-hover:hover {
+  box-shadow:
+    0 8px 40px -12px rgba(255, 138, 0, 0.22),
+    0 0 0 1px rgba(255, 138, 0, 0.28) inset;
+  border-color: rgba(255, 138, 0, 0.35) !important;
+}
+[data-pf-theme="light"] .pf-skill-track {
+  background: rgba(255, 138, 0, 0.1);
+  border-color: rgba(255, 138, 0, 0.16);
+}
+[data-pf-theme="light"] .pf-skill-fill {
+  box-shadow: 0 0 12px rgba(255, 138, 0, 0.3);
+}
+[data-pf-theme="light"] .pf-hero-photo {
+  opacity: 0.12;
+}
+
+/* Text / surface utility overrides for the light theme (from ai-skill-forge). */
+[data-pf-theme="light"] .text-white {
+  color: #0a0a18 !important;
+}
+[data-pf-theme="light"] .text-zinc-200 {
+  color: #1c1c30 !important;
+}
+[data-pf-theme="light"] .text-zinc-300 {
+  color: #3a3a55 !important;
+}
+[data-pf-theme="light"] .text-zinc-400 {
+  color: #52525b !important;
+}
+[data-pf-theme="light"] .text-zinc-500 {
+  color: #6b6b80 !important;
+}
+[data-pf-theme="light"] .text-zinc-600 {
+  color: #52525b !important;
+}
+[data-pf-theme="light"] .border-white\/5 {
+  border-color: rgba(0, 0, 0, 0.07) !important;
+}
+[data-pf-theme="light"] .border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+[data-pf-theme="light"] .bg-white\/5 {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}
+[data-pf-theme="light"] .bg-white\/\[0\.02\] {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+[data-pf-theme="light"] .bg-white\/\[0\.03\] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+.pf-hero-photo {
+  opacity: 0.25;
+}
+.pf-hero-fade {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--pf-bg) 70%, transparent),
+    color-mix(in srgb, var(--pf-bg) 85%, transparent) 55%,
+    var(--pf-bg)
+  );
+}
+
+/* ── End portfolio landing styles ────────────────────────────────────────── */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.35);
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  .pf-hero-navy {
+    background-color: hsl(240 45% 9%);
+    background-image: var(--gradient-hero);
+    color: #fff;
+  }
+  .pf-gradient-brand {
+    background-color: hsl(var(--primary));
+    background-image: var(--gradient-brand);
+  }
+  .pf-brand-text {
+    background-image: linear-gradient(90deg, hsl(var(--primary)) 0%, hsl(var(--brand-accent)) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .pf-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .pf-ring-pulse,
+  .pf-skill-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}

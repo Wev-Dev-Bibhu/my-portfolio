@@ -1,0 +1,380 @@
+/*
+ * Portfolio design tokens (orange / yellow identity — neutrals stay black & white) — the single source of truth for colour, type, depth and motion.
+ *
+ * Identity (from the PeopleFirst landing & sign-in): deep navy ink, violet primary, a violet → magenta
+ * signature gradient, Outfit for display type, Inter for UI text.
+ *
+ * - Values are HSL channels ("H S% L%") so Tailwind can apply opacity: `bg-primary/10`.
+ * - Light is `:root`; dark is the `.dark` class (next-themes on <html>, or any wrapper for a scoped preview).
+ * - `.chrome` (always together with `.dark`) is the navy app frame: header, quick-menu rail, nav drawer.
+ * - The brand colour is three channels (--primary-h/-s/-l). Workspace white-labelling overrides only those
+ *   three (useWorkspaceBranding) and every derived shade below follows in every theme.
+ * - Colour budget: ~70% neutral surfaces, ~20% navy ink (frame + text), ~10% violet accent.
+ *
+ * Reference: docs/design-system/SHADCN_MIGRATION.md and the in-app /design-system page.
+ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter/Inter-latin.woff2") format("woff2");
+}
+
+:root {
+  /* ── Brand ─────────────────────────────────────────────────────────── */
+  --primary-h: 28;               /* Brand orange — #FF7A0A */
+  --primary-s: 100%;
+  --primary-l: 52%;
+  --brand-orange: 28 100% 55%;   /* #FF7A1A — signature, glows, text on navy */
+  --brand-gold: 45 100% 55%;     /* #FFC400 — signature gradient end, celebration */
+  --brand-amber: 36 100% 62%;    /* #FFA83D — tertiary highlight */
+  --brand-navy: 240 51% 8%;      /* #0A0A1F — ink of the frame */
+  --brand-accent: 45 100% 55%;   /* #FFC400 — gradient end, hero glow, highlight text */
+
+  /* ── Core (shadcn) ─────────────────────────────────────────────────── */
+  --background: 0 0% 100%;
+  --foreground: 240 28% 12%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 240 28% 12%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 28% 12%;
+
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 245 25% 96%;
+  --secondary-foreground: 240 28% 12%;
+
+  --muted: 245 20% 95.5%;
+  --muted-foreground: 240 8% 44%;
+
+  /* Soft brand tint for hover / highlighted items (menus, selects, ghost buttons). */
+  --accent: var(--primary-h) 70% 96.5%; /* selected / hover tint — follows the theme hue */
+  --accent-foreground: var(--primary-h) 50% 36%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 245 18% 91%;
+  --input: 245 16% 88%;
+
+  --radius: 0.75rem;
+
+  --gradient-soft: linear-gradient(180deg, hsl(0 0% 100%), hsl(245 33% 98%));
+
+  --shadow-sm: 0 1px 2px 0 hsl(240 28% 12% / 0.05);
+  --shadow-md: 0 4px 6px -1px hsl(240 28% 12% / 0.1);
+  --shadow-lg: 0 10px 15px -3px hsl(240 28% 12% / 0.1);
+  --shadow-xl: 0 20px 25px -5px hsl(240 28% 12% / 0.1);
+
+  /* App canvas behind the page content (AppShell main uses bg-sidebar) — a touch deeper than the white
+     cards so they lift off the page. */
+  --sidebar-background: 245 28% 96.5%;
+  --sidebar-foreground: 240 15% 30%;
+  --sidebar-primary: var(--primary-h) var(--primary-s) var(--primary-l);
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: var(--primary-h) 70% 96.5%;
+  --sidebar-accent-foreground: var(--primary-h) 50% 36%;
+  --sidebar-border: 245 18% 91%;
+  --sidebar-ring: var(--primary-h) var(--primary-s) var(--primary-l);
+
+  /* ── Semantic layer ────────────────────────────────────────────────── */
+  --surface: 0 0% 100%;
+  --surface-subtle: 245 30% 97.5%;
+  --surface-hover: 245 28% 95.5%;
+
+  --foreground-secondary: 240 12% 30%;
+  --foreground-muted: 240 8% 44%;
+
+  --border-strong: 245 10% 76%;
+
+  --primary-subtle-l: 96%;
+  --primary-text-l: 40%;
+
+  --success: 142 76% 36%;
+  --success-foreground: 0 0% 100%;
+  --success-subtle: 142 76% 96%;
+  --success-border: 142 60% 80%;
+  --success-text: 142 72% 26%;
+
+  --warning: 38 92% 50%;
+  --warning-foreground: 0 0% 9%;
+  --warning-subtle: 45 100% 96%;
+  --warning-border: 43 96% 77%;
+  --warning-text: 21 83% 31%;
+
+  --info: 199 89% 48%;
+  --info-foreground: 0 0% 100%;
+  --info-subtle: 199 89% 96%;
+  --info-border: 199 70% 82%;
+  --info-text: 201 80% 30%;
+
+  --destructive-subtle: 0 86% 97%;
+  --destructive-border: 0 80% 88%;
+  --destructive-text: 0 72% 40%;
+
+  /* Categorical chart series. The hues follow the organisation's theme (src/lib/branding.ts chartHues, set on
+     <html>): series 1 is the brand colour, series 3 the accent, the others contrasting hues. These defaults are
+     the PeopleFirst set — violet, cyan, magenta, amber, emerald, indigo. Saturation / lightness stay per mode
+     (--chart-N-sl), so every theme keeps readable chart colours in light and dark; --chart-N is derived below.
+     In light mode series 1 and 3 take the theme's exact brand / accent colour (--brand-chart-N-sl, set with the
+     hues); dark mode keeps its own lighter steps. */
+  --chart-1-h: 268;
+  --chart-2-h: 195;
+  --chart-3-h: 345;
+  --chart-4-h: 38;
+  --chart-5-h: 160;
+  --chart-6-h: 230;
+  --chart-1-sl: var(--brand-chart-1-sl, 78% 55%);
+  --chart-2-sl: 90% 42%;
+  --chart-3-sl: var(--brand-chart-3-sl, 85% 58%);
+  --chart-4-sl: 92% 50%;
+  --chart-5-sl: 70% 38%;
+  --chart-6-sl: 70% 56%;
+
+  /* ── Type, motion ──────────────────────────────────────────────────── */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Outfit", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --motion-fast: 150ms;
+  --motion-normal: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layering: dropdowns opened from inside a dialog must sit above it (dialogs are z-50). */
+  --z-dropdown: 500;
+}
+
+/* Dark — the PeopleFirst navy night (same family as the landing page). */
+.dark {
+  --background: 240 40% 5%;
+  --foreground: 240 20% 97%;
+
+  --card: 240 30% 8.5%;
+  --card-foreground: 240 20% 97%;
+
+  --popover: 240 30% 9.5%;
+  --popover-foreground: 240 20% 97%;
+
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 22% 14%;
+  --secondary-foreground: 240 20% 97%;
+
+  --muted: 240 20% 14%;
+  --muted-foreground: 240 12% 66%;
+
+  --accent: var(--primary-h) 35% 18%;
+  --accent-foreground: var(--primary-h) 90% 88%;
+
+  --destructive: 0 63% 45%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 240 20% 17%;
+  --input: 240 18% 21%;
+
+  --gradient-soft: linear-gradient(180deg, hsl(240 40% 5%), hsl(240 30% 8.5%));
+
+  --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.35);
+  --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.45);
+  --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.55);
+  --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.6);
+
+  --sidebar-background: 240 40% 5%;
+  --sidebar-foreground: 240 14% 85%;
+  --sidebar-primary: var(--primary-h) var(--primary-s) calc(var(--primary-l) + 7%);
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: var(--primary-h) 35% 18%;
+  --sidebar-accent-foreground: var(--primary-h) 90% 88%;
+  --sidebar-border: 240 20% 15%;
+  --sidebar-ring: var(--primary-h) var(--primary-s) calc(var(--primary-l) + 7%);
+
+  --surface: 240 30% 8.5%;
+  --surface-subtle: 240 30% 10.5%;
+  --surface-hover: 240 25% 13%;
+
+  --foreground-secondary: 240 14% 82%;
+  --foreground-muted: 240 12% 66%;
+
+  --border-strong: 240 14% 32%;
+
+  --primary-subtle-l: 16%;
+  --primary-text-l: 78%;
+
+  --success: 142 60% 45%;
+  --success-foreground: 0 0% 100%;
+  --success-subtle: 142 40% 12%;
+  --success-border: 142 40% 24%;
+  --success-text: 142 65% 70%;
+
+  --warning: 38 92% 50%;
+  --warning-foreground: 0 0% 9%;
+  --warning-subtle: 35 50% 11%;
+  --warning-border: 35 50% 25%;
+  --warning-text: 40 95% 65%;
+
+  --info: 199 89% 52%;
+  --info-foreground: 0 0% 100%;
+  --info-subtle: 200 50% 12%;
+  --info-border: 200 50% 25%;
+  --info-text: 199 85% 72%;
+
+  --destructive-subtle: 0 45% 13%;
+  --destructive-border: 0 45% 27%;
+  --destructive-text: 0 90% 74%;
+
+  --chart-1-sl: 90% 70%;
+  --chart-2-sl: 95% 62%;
+  --chart-3-sl: 95% 66%;
+  --chart-4-sl: 95% 60%;
+  --chart-5-sl: 65% 52%;
+  --chart-6-sl: 85% 70%;
+}
+
+/*
+ * Chrome — the navy frame (header, quick-menu rail, nav drawer). Always applied together with `.dark`
+ * (`className="dark chrome"`) so `dark:` variants inside also apply; declared after `.dark` so it wins.
+ */
+.chrome {
+  --background: 240 45% 7%;
+  --foreground: 0 0% 100%;
+  --card: 240 35% 11%;
+  --card-foreground: 0 0% 100%;
+  --popover: 240 35% 11%;
+  --popover-foreground: 0 0% 100%;
+  --secondary: 240 30% 14%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 240 30% 14%;
+  --muted-foreground: 240 14% 68%;
+  --accent: var(--primary-h) 40% 20%;
+  --accent-foreground: 0 0% 100%;
+  --border: 240 30% 16%;
+  --input: 240 25% 22%;
+  --surface: 240 35% 11%;
+  --surface-subtle: 240 35% 13%;
+  --surface-hover: 240 30% 15%;
+  --foreground-secondary: 240 15% 85%;
+  --foreground-muted: 240 14% 68%;
+  --primary-subtle-l: 20%;
+  --primary-text-l: 80%;
+  color: hsl(var(--foreground));
+}
+
+/*
+ * Navigation frame variants (Settings → Appearance → Navigation frame). Applied to elements with
+ * `className="dark chrome pf-frame"` (header, quick-menu rail, nav drawer) via `data-frame` on <html>.
+ * `navy` is the `.chrome` default above. The BrandHero navy band is not a frame and keeps its navy.
+ */
+[data-frame="brand"] .pf-frame,
+[data-preview-frame="brand"] .pf-frame-preview {
+  --background: var(--primary-h) calc(var(--primary-s) * 0.6) 15%;
+  --card: var(--primary-h) calc(var(--primary-s) * 0.5) 19%;
+  --popover: var(--primary-h) calc(var(--primary-s) * 0.5) 19%;
+  --secondary: var(--primary-h) calc(var(--primary-s) * 0.45) 21%;
+  --muted: var(--primary-h) calc(var(--primary-s) * 0.45) 21%;
+  --muted-foreground: var(--primary-h) 30% 80%;
+  --accent: var(--primary-h) calc(var(--primary-s) * 0.5) 25%;
+  --border: var(--primary-h) calc(var(--primary-s) * 0.45) 23%;
+  --input: var(--primary-h) calc(var(--primary-s) * 0.4) 28%;
+  --surface: var(--primary-h) calc(var(--primary-s) * 0.5) 19%;
+  --surface-subtle: var(--primary-h) calc(var(--primary-s) * 0.5) 21%;
+  --surface-hover: var(--primary-h) calc(var(--primary-s) * 0.5) 24%;
+}
+
+[data-frame="light"] .pf-frame,
+[data-preview-frame="light"] .pf-frame-preview {
+  --background: 0 0% 100%;
+  --foreground: 240 28% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 28% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 28% 12%;
+  --secondary: 245 25% 96%;
+  --secondary-foreground: 240 28% 12%;
+  --muted: 245 20% 95.5%;
+  --muted-foreground: 240 8% 44%;
+  --accent: var(--primary-h) 70% 96.5%;
+  --accent-foreground: var(--primary-h) 50% 36%;
+  --border: 245 18% 91%;
+  --input: 245 16% 88%;
+  --surface: 0 0% 100%;
+  --surface-subtle: 245 30% 97.5%;
+  --surface-hover: 245 28% 95.5%;
+  --foreground-secondary: 240 12% 30%;
+  --foreground-muted: 240 8% 44%;
+  --primary-subtle-l: 96%;
+  --primary-text-l: 40%;
+}
+
+/*
+ * Derived tokens. Declared on every theme scope so a scoped `.dark` / `.chrome` wrapper — or a `.pf-theme-scope`
+ * preview with its own brand channels (Settings → Appearance live preview) — recomputes them from its own values
+ * instead of inheriting the page's.
+ */
+:root,
+.dark,
+.chrome,
+.pf-frame,
+.pf-theme-scope {
+  --primary: var(--primary-h) var(--primary-s) var(--primary-l);
+  --ring: var(--primary-h) var(--primary-s) var(--primary-l);
+  --primary-hover: var(--primary-h) var(--primary-s) calc(var(--primary-l) - 6%);
+  --primary-light: var(--primary-h) var(--primary-s) calc(var(--primary-l) + 10%);
+  --primary-dark: var(--primary-h) var(--primary-s) calc(var(--primary-l) - 10%);
+  --primary-subtle: var(--primary-h) var(--primary-s) var(--primary-subtle-l);
+  --primary-text: var(--primary-h) var(--primary-s) var(--primary-text-l);
+
+  /* Signature: deep violet → bright violet → magenta (the sign-in button / landing headline). */
+  --gradient-brand: linear-gradient(
+    135deg,
+    hsl(var(--primary-h) var(--primary-s) calc(var(--primary-l) - 10%)) 0%,
+    hsl(var(--primary-h) var(--primary-s) calc(var(--primary-l) + 14%)) 55%,
+    hsl(var(--brand-accent)) 100%
+  );
+  --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--brand-accent)));
+
+  /* Chart series: the organisation's hues with this mode's saturation / lightness (see --chart-N-h above). */
+  --chart-1: var(--chart-1-h) var(--chart-1-sl);
+  --chart-2: var(--chart-2-h) var(--chart-2-sl);
+  --chart-3: var(--chart-3-h) var(--chart-3-sl);
+  --chart-4: var(--chart-4-h) var(--chart-4-sl);
+  --chart-5: var(--chart-5-h) var(--chart-5-sl);
+  --chart-6: var(--chart-6-h) var(--chart-6-sl);
+  --gradient-sunlight: linear-gradient(135deg, hsl(var(--surface)) 0%, hsl(var(--primary-subtle)) 100%);
+  /* The navy hero band: frame ink with violet and magenta glows. */
+  --gradient-hero:
+    radial-gradient(60% 120% at 100% 0%, hsl(var(--brand-accent) / 0.28) 0%, transparent 60%),
+    radial-gradient(70% 140% at 0% 100%, hsl(var(--primary) / 0.45) 0%, transparent 60%),
+    linear-gradient(135deg, hsl(240 45% 9%) 0%, hsl(250 45% 12%) 100%);
+  /* The light hero band (default on dashboards): brand-tinted surface with soft violet + magenta glows,
+     so the navy stays in the frame and the page keeps its 70/20/10 balance. */
+  --gradient-hero-light:
+    radial-gradient(55% 140% at 100% 0%, hsl(var(--brand-accent) / 0.12) 0%, transparent 60%),
+    radial-gradient(60% 160% at 0% 100%, hsl(var(--primary) / 0.16) 0%, transparent 62%),
+    linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--primary-subtle)) 100%);
+}
+
+/*
+ * Dark theme: the hero band keeps the workspace brand colour. At the light-theme strengths the glows vanish on a
+ * dark card and the band reads as a grey box; here they are roughly doubled over a deeper brand tint, so the same
+ * identity shows in light and dark. (Higher specificity than the derived block above, so order doesn't matter;
+ * the navy frame / navy hero use --gradient-hero and are untouched.)
+ */
+.dark:not(.chrome) {
+  --gradient-hero-light:
+    radial-gradient(55% 140% at 100% 0%, hsl(var(--brand-accent) / 0.24) 0%, transparent 60%),
+    radial-gradient(60% 160% at 0% 100%, hsl(var(--primary) / 0.38) 0%, transparent 62%),
+    linear-gradient(
+      135deg,
+      hsl(var(--card)) 0%,
+      hsl(var(--primary-h) var(--primary-s) calc(var(--primary-subtle-l) + 4%)) 100%
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+  }
+}

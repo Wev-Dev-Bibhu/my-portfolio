@@ -1,0 +1,26 @@
+# --- Node / frontend ---
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+*.log
+
+# --- VCS / editor / OS ---
+.git
+**/.git
+.gitignore
+.env
+.env.*
+.DS_Store
+.vscode
+.idea
+
+# --- Docker / docs / legacy PHP mailer ---
+docker-compose*.yml
+Dockerfile*
+*.md
+smtp
+mail.php
+backend
